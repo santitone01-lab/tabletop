@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tabletop Forge — Juegos de Cartas en Mesa</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+    <script type="module" src="./src/main.js"></script>
+  </head>
+  <body>
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- LOBBY VIEW -->
+    <main id="lobby-view" class="lobby-view">
+      <header class="lobby-header">
+        <div class="brand-badge">TABLETOP FORGE</div>
+        <h1>Mesa de Cartas</h1>
+        <p class="subtitle">
+          Creá una partida local o conectate por internet con amigos vía WebRTC.
+          Motor modular para juegos estilo <em>Four Souls</em>, <em>Función Maldita</em> y expansiones JSON.
+        </p>
+      </header>
+
+      <section class="lobby-grid">
+        <!-- Selector de Juego -->
+        <div class="panel game-selector-panel">
+          <h2>1. Elegir Juego</h2>
+          <div class="field">
+            <label for="game-select">Juego / Módulo</label>
+            <select id="game-select"></select>
+          </div>
+          <p id="game-description" class="muted"></p>
+
+          <div class="import-box">
+            <label for="import-json" class="btn btn-secondary btn-sm">
+              + Cargar Juego / Expansión (.json)
+            </label>
+            <input id="import-json" type="file" accept=".json" hidden />
+          </div>
+        </div>
+
+        <!-- Modos de Juego -->
+        <div class="panel mode-panel">
+          <h2>2. Modo de Partida</h2>
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="p2p-host">Crear Sala Online</button>
+            <button class="tab-btn" data-tab="p2p-join">Unirse a Sala</button>
+            <button class="tab-btn" data-tab="local">Local (Pass &amp; Play)</button>
+          </div>
+
+          <!-- Tab: Host P2P -->
+          <div id="tab-p2p-host" class="tab-content active">
+            <div class="field">
+              <label for="host-name">Tu Nombre</label>
+              <input id="host-name" type="text" placeholder="Ej. Santi" value="Anfitrión" maxlength="20" />
+            </div>
+            <button id="btn-create-room" class="btn btn-primary">Crear Sala P2P</button>
+
+            <div id="host-lobby-box" class="room-box hidden">
+              <div class="room-code-row">
+                <div>
+                  <span class="muted">Código de Sala:</span>
+                  <strong id="host-room-code" class="room-code">---</strong>
+                </div>
+                <button id="btn-copy-link" class="btn btn-secondary btn-sm">Copiar Link</button>
+              </div>
+              <p id="host-status" class="status-text"></p>
+              <div class="players-list-box">
+                <span class="muted">Jugadores conectados:</span>
+                <ul id="host-players-list"></ul>
+              </div>
+              <button id="btn-start-p2p" class="btn btn-accent">Iniciar Partida</button>
+            </div>
+          </div>
+
+          <!-- Tab: Join P2P -->
+          <div id="tab-p2p-join" class="tab-content">
+            <div class="field">
+              <label for="join-name">Tu Nombre</label>
+              <input id="join-name" type="text" placeholder="Ej. Agus" maxlength="20" />
+            </div>
+            <div class="field">
+              <label for="join-code">Código de Sala</label>
+              <input id="join-code" type="text" placeholder="Ej. TF-4821" maxlength="12" />
+            </div>
+            <button id="btn-join-room" class="btn btn-primary">Conectar a Sala</button>
+
+            <div id="join-lobby-box" class="room-box hidden">
+              <p id="join-status" class="status-text"></p>
+              <div class="players-list-box">
+                <span class="muted">Jugadores en sala:</span>
+                <ul id="join-players-list"></ul>
+              </div>
+              <p class="muted">Esperando a que el anfitrión inicie la partida...</p>
+            </div>
+          </div>
+
+          <!-- Tab: Local Pass & Play -->
+          <div id="tab-local" class="tab-content">
+            <p class="muted">Ideal para jugar en una misma PC/tablet o probar mazos rápido.</p>
+            <div id="local-players-inputs" class="local-players-inputs">
+              <input type="text" class="local-player-name" value="Jugador 1" placeholder="Jugador 1" />
+              <input type="text" class="local-player-name" value="Jugador 2" placeholder="Jugador 2" />
+            </div>
+            <div class="row-actions">
+              <button id="btn-add-local-player" class="btn btn-secondary btn-sm">+ Jugador</button>
+              <button id="btn-start-local" class="btn btn-accent">Jugar Local</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- GAME TABLE VIEW -->
+    <main id="game-view" class="game-view hidden">
+      <header class="topbar">
+        <div class="topbar-left">
+          <strong id="topbar-game-name">Almas Malditas</strong>
+          <span id="topbar-turn-badge" class="badge">Turno #1</span>
+          <span id="topbar-active-player" class="badge badge-gold">Turno de: ---</span>
+        </div>
+
+        <div class="topbar-phases" id="phase-stepper"></div>
+
+        <div class="topbar-right">
+          <div class="dice-box">
+            <button id="btn-roll-d6" class="btn btn-secondary btn-sm">🎲 D6</button>
+            <button id="btn-roll-d20" class="btn btn-secondary btn-sm">🎲 D20</button>
+            <span id="last-roll-badge" class="roll-badge hidden"></span>
+          </div>
+          <button id="btn-next-phase" class="btn btn-primary btn-sm">Siguiente Fase</button>
+          <button id="btn-end-turn" class="btn btn-accent btn-sm">Terminar Turno</button>
+          <button id="btn-leave-game" class="btn btn-danger btn-sm">Salir</button>
+        </div>
+      </header>
+
+      <div id="winner-banner" class="winner-banner hidden"></div>
+
+      <!-- Barra de cambio de vista para Modo Local -->
+      <div id="local-switcher-bar" class="local-switcher-bar hidden"></div>
+
+      <section class="table-layout">
+        <!-- COLUMNA PRINCIPAL: MESA -->
+        <div class="table-main">
+          <!-- Monstruos Activos -->
+          <div class="section-block">
+            <div class="section-header">
+              <h3>👹 Monstruos Activos</h3>
+              <span class="deck-pill" id="deck-monsters-count">Mazo: 0</span>
+            </div>
+            <div id="monsters-grid" class="cards-grid"></div>
+          </div>
+
+          <!-- Tienda y Mazos -->
+          <div class="section-block">
+            <div class="section-header">
+              <h3>🛒 Tienda de Tesoros</h3>
+              <div class="deck-pills">
+                <span class="deck-pill" id="deck-treasures-count">Tesoros: 0</span>
+                <span class="deck-pill" id="deck-loot-count">Loot: 0</span>
+                <button id="btn-buy-top-treasure" class="btn btn-secondary btn-sm">
+                  Comprar del Mazo (10💰)
+                </button>
+              </div>
+            </div>
+            <div id="shop-grid" class="cards-grid"></div>
+          </div>
+
+          <!-- Otros Jugadores -->
+          <div class="section-block">
+            <div class="section-header">
+              <h3>👥 Jugadores en Mesa</h3>
+            </div>
+            <div id="players-overview" class="players-overview"></div>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: TU TABLERO Y LOG -->
+        <aside class="table-sidebar">
+          <!-- Tu Personaje y Stats -->
+          <div class="panel my-board">
+            <div class="my-board-header">
+              <div>
+                <h3 id="my-name">Tu Tablero</h3>
+                <span id="my-char-name" class="muted">Personaje</span>
+              </div>
+              <button id="btn-draw-loot" class="btn btn-primary btn-sm">+ Robar Loot</button>
+            </div>
+            <p id="my-char-text" class="char-ability"></p>
+
+            <div class="stats-grid" id="my-stats-grid"></div>
+
+            <div class="sub-section">
+              <h4>🎒 Tus Tesoros / Ítems</h4>
+              <div id="my-items-list" class="items-list"></div>
+            </div>
+
+            <div class="sub-section">
+              <div class="section-header">
+                <h4>🃏 Tu Mano Privada</h4>
+                <button id="btn-toggle-hand-privacy" class="btn btn-secondary btn-xs">Ocultar</button>
+              </div>
+              <div id="my-hand-list" class="hand-list"></div>
+            </div>
+          </div>
+
+          <!-- Log y Chat -->
+          <div class="panel log-panel">
+            <h3>📜 Registro de Partida</h3>
+            <div id="game-log" class="game-log"></div>
+            <form id="chat-form" class="chat-form">
+              <input id="chat-input" type="text" placeholder="Mensaje rápido a la mesa..." maxlength="140" />
+              <button type="submit" class="btn btn-secondary btn-sm">Enviar</button>
+            </form>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </body>
+</html>

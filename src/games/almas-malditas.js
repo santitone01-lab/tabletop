@@ -1,0 +1,156 @@
+/**
+ * Definición de juego estilo "Four Souls" para Tabletop Forge.
+ * Formato modular y extensible: cualquier juego nuevo o expansión
+ * puede seguir este mismo esquema.
+ */
+export const ALMAS_MALDITAS_GAME = {
+  id: 'almas-malditas',
+  name: 'Almas Malditas (Estilo Four Souls)',
+  version: '1.0.0',
+  description:
+    'Juego de cartas táctico y caótico: derrotá monstruos, comprá tesoros, traicioná a tus amigos y conseguí 4 almas para ganar.',
+  minPlayers: 2,
+  maxPlayers: 4,
+  winCondition: {
+    stat: 'souls',
+    target: 4,
+    label: '4 Almas',
+  },
+  playerDefaults: {
+    hp: 2,
+    maxHp: 2,
+    attack: 1,
+    coins: 3,
+    souls: 0,
+    startingHandSize: 3,
+  },
+  phases: [
+    { id: 'recharge', name: '1. Recargar', hint: 'Recargá tus ítems girados y curá tu vida al máximo.' },
+    { id: 'loot', name: '2. Robar', hint: 'Robá 1 carta de Loot al inicio de tu turno.' },
+    { id: 'action', name: '3. Acción', hint: 'Jugá Loot, comprá 1 Tesoro de la Tienda o atacá 1 Monstruo.' },
+    { id: 'end', name: '4. Fin', hint: 'Descartá si tenés más de 10 cartas y pasá el turno.' },
+  ],
+  tableConfig: {
+    activeMonsterSlots: 2,
+    shopSlots: 2,
+  },
+  decks: {
+    characters: [
+      {
+        id: 'char-isaac',
+        name: 'El Niño Llorón',
+        type: 'character',
+        hp: 2,
+        attack: 1,
+        startingItem: {
+          id: 'item-d6',
+          name: 'Dado Maldito (D6)',
+          type: 'treasure',
+          activatable: true,
+          text: 'Girar: Volvé a tirar cualquier dado en juego (o tirá un D6 de emergencia).',
+          quickEffect: { type: 'roll_dice', sides: 6 },
+        },
+        text: 'Pasiva: Podés jugar una carta de Loot adicional en tu turno.',
+      },
+      {
+        id: 'char-maggy',
+        name: 'La Devota',
+        type: 'character',
+        hp: 2,
+        attack: 1,
+        startingItem: {
+          id: 'item-heart',
+          name: 'Corazón Sagrado',
+          type: 'treasure',
+          activatable: true,
+          text: 'Girar: Curá +1 de vida a cualquier jugador.',
+          quickEffect: { type: 'gain_hp', amount: 1 },
+        },
+        text: 'Comienza con un objeto de curación confiable.',
+      },
+      {
+        id: 'char-cain',
+        name: 'El Ojo de Cuervo',
+        type: 'character',
+        hp: 2,
+        attack: 1,
+        startingItem: {
+          id: 'item-sleight',
+          name: 'Mano Rápida',
+          type: 'treasure',
+          activatable: true,
+          text: 'Girar: Mirá la primera carta del mazo de Loot o robá +1 carta.',
+          quickEffect: { type: 'draw_loot', amount: 1 },
+        },
+        text: 'Siempre tiene un truco extra bajo la manga.',
+      },
+      {
+        id: 'char-judas',
+        name: 'El Traidor',
+        type: 'character',
+        hp: 2,
+        attack: 1,
+        startingItem: {
+          id: 'item-belial',
+          name: 'Libro de Belial',
+          type: 'treasure',
+          activatable: true,
+          text: 'Girar: +1 de Ataque hasta el final del turno.',
+          quickEffect: { type: 'gain_attack', amount: 1 },
+        },
+        text: 'Ideal para rematar monstruos o robarle kills a otros.',
+      },
+    ],
+
+    loot: [
+      { id: 'loot-1c-a', name: 'Moneda de Bronce', type: 'loot', subtype: 'coins', text: 'Ganás +1 moneda.', quickEffect: { type: 'gain_coins', amount: 1 } },
+      { id: 'loot-1c-b', name: 'Moneda de Bronce', type: 'loot', subtype: 'coins', text: 'Ganás +1 moneda.', quickEffect: { type: 'gain_coins', amount: 1 } },
+      { id: 'loot-2c-a', name: 'Dos Monedas', type: 'loot', subtype: 'coins', text: 'Ganás +2 monedas.', quickEffect: { type: 'gain_coins', amount: 2 } },
+      { id: 'loot-2c-b', name: 'Dos Monedas', type: 'loot', subtype: 'coins', text: 'Ganás +2 monedas.', quickEffect: { type: 'gain_coins', amount: 2 } },
+      { id: 'loot-3c-a', name: 'Bolsa de Monedas', type: 'loot', subtype: 'coins', text: 'Ganás +3 monedas.', quickEffect: { type: 'gain_coins', amount: 3 } },
+      { id: 'loot-4c-a', name: 'Cofre Pequeño', type: 'loot', subtype: 'coins', text: 'Ganás +4 monedas.', quickEffect: { type: 'gain_coins', amount: 4 } },
+      { id: 'loot-bomb-a', name: 'Bomba', type: 'loot', subtype: 'damage', text: 'Infligí 1 de daño a un monstruo o jugador.', quickEffect: { type: 'damage_monster_or_player', amount: 1 } },
+      { id: 'loot-bomb-b', name: 'Bomba', type: 'loot', subtype: 'damage', text: 'Infligí 1 de daño a un monstruo o jugador.', quickEffect: { type: 'damage_monster_or_player', amount: 1 } },
+      { id: 'loot-heart-a', name: 'Corazón Rojo', type: 'loot', subtype: 'heal', text: 'Curá +1 de vida (hasta tu máximo).', quickEffect: { type: 'gain_hp', amount: 1 } },
+      { id: 'loot-heart-b', name: 'Corazón Rojo', type: 'loot', subtype: 'heal', text: 'Curá +1 de vida (hasta tu máximo).', quickEffect: { type: 'gain_hp', amount: 1 } },
+      { id: 'loot-soul-heart', name: 'Corazón de Alma', type: 'loot', subtype: 'heal', text: 'Prevení 1 de daño o sumá +1 vida temporal.', quickEffect: { type: 'gain_hp', amount: 1 } },
+      { id: 'loot-dice-shard', name: 'Fragmento de Dado', type: 'loot', subtype: 'dice', text: 'Relanzá un dado cualquiera en la mesa.', quickEffect: { type: 'roll_dice', sides: 6 } },
+      { id: 'loot-pill-power', name: 'Píldora Roja', type: 'loot', subtype: 'buff', text: 'Ganás +1 de Ataque este turno.', quickEffect: { type: 'gain_attack', amount: 1 } },
+      { id: 'loot-pill-draw', name: 'Píldora Azul', type: 'loot', subtype: 'draw', text: 'Robás 2 cartas de Loot.', quickEffect: { type: 'draw_loot', amount: 2 } },
+      { id: 'loot-battery', name: 'Batería Lil', type: 'loot', subtype: 'utility', text: 'Recargá 1 objeto girado tuyo o de otro jugador.' },
+      { id: 'loot-butter-bean', name: 'Poroto Mágico', type: 'loot', subtype: 'counter', text: 'Cancelá el efecto de una carta de Loot u objeto activado.' },
+      { id: 'loot-tarot-fool', name: 'El Loco (Tarot)', type: 'loot', subtype: 'tarot', text: 'Terminá el turno actual inmediatamente y descartá efectos en curso.' },
+      { id: 'loot-tarot-empress', name: 'La Emperatriz', type: 'loot', subtype: 'tarot', text: '+1 Ataque y +1 Vida hasta el final del turno.', quickEffect: { type: 'gain_attack', amount: 1 } },
+      { id: 'loot-tarot-hermit', name: 'El Ermitaño', type: 'loot', subtype: 'tarot', text: 'Robá 1 carta de Loot y ganás +2 monedas.', quickEffect: { type: 'gain_coins', amount: 2 } },
+      { id: 'loot-lost-soul', name: 'Alma Perdida', type: 'loot', subtype: 'soul', text: '¡Ganás +1 Alma directamente!', quickEffect: { type: 'gain_souls', amount: 1 } },
+    ],
+
+    treasures: [
+      { id: 'tr-meat', name: 'Pedazo de Carne', type: 'treasure', cost: 10, activatable: false, text: 'Pasiva: +1 Vida Máxima permanente.', quickEffect: { type: 'gain_max_hp', amount: 1 } },
+      { id: 'tr-pentagram', name: 'Pentagrama', type: 'treasure', cost: 10, activatable: false, text: 'Pasiva: +1 de Ataque permanente.', quickEffect: { type: 'gain_attack', amount: 1 } },
+      { id: 'tr-spoon', name: 'Cuchara Doblada', type: 'treasure', cost: 10, activatable: true, text: 'Girar: Robá 1 carta de Loot.', quickEffect: { type: 'draw_loot', amount: 1 } },
+      { id: 'tr-midas', name: 'Toque de Midas', type: 'treasure', cost: 10, activatable: true, text: 'Girar: Ganás +2 monedas.', quickEffect: { type: 'gain_coins', amount: 2 } },
+      { id: 'tr-razor', name: 'Navaja Oxidada', type: 'treasure', cost: 10, activatable: true, text: 'Girar: Pagá 1 vida para ganar +1 de Ataque este turno.' },
+      { id: 'tr-deck', name: 'Baraja Marcada', type: 'treasure', cost: 10, activatable: true, text: 'Girar: Mirá las 2 primeras cartas de cualquier mazo y reordenalas.' },
+      { id: 'tr-polyphemus', name: 'Ojo de Polifemo', type: 'treasure', cost: 10, activatable: false, text: 'Pasiva: Tus ataques hacen +1 daño adicional si sacás 6 en el dado.' },
+      { id: 'tr-battery-pack', name: 'Pack de Pilas', type: 'treasure', cost: 10, activatable: true, text: 'Girar: Recargá otro objeto en juego.' },
+      { id: 'tr-contract', name: 'Contrato Infernal', type: 'treasure', cost: 10, activatable: false, text: 'Pasiva: Cada vez que un monstruo muere, ganás +1 moneda.' },
+      { id: 'tr-halo', name: 'El Halo', type: 'treasure', cost: 10, activatable: false, text: 'Pasiva: +1 Vida Máxima y +1 moneda al inicio de tu turno.' },
+    ],
+
+    monsters: [
+      { id: 'mon-fly', name: 'Mosca Gorda', type: 'monster', hp: 1, maxHp: 1, diceToHit: 2, attack: 1, rewards: { coins: 2, loot: 0, treasure: 0, souls: 0 }, text: 'Fácil de matar. Recompensa: +2 monedas.' },
+      { id: 'mon-gaper', name: 'Pálido Errante', type: 'monster', hp: 2, maxHp: 2, diceToHit: 3, attack: 1, rewards: { coins: 3, loot: 1, treasure: 0, souls: 0 }, text: 'Recompensa: +3 monedas y 1 Loot.' },
+      { id: 'mon-spider', name: 'Viuda Saltarina', type: 'monster', hp: 2, maxHp: 2, diceToHit: 4, attack: 1, rewards: { coins: 2, loot: 1, treasure: 0, souls: 0 }, text: 'Al morir: todos los jugadores pierden 1 moneda. Recompensa: +2 monedas, 1 Loot.' },
+      { id: 'mon-hopper', name: 'Saltarín Óseo', type: 'monster', hp: 3, maxHp: 3, diceToHit: 3, attack: 1, rewards: { coins: 4, loot: 1, treasure: 0, souls: 0 }, text: 'Recompensa: +4 monedas y 1 Loot.' },
+      { id: 'mon-duke', name: 'Duque de las Moscas', type: 'monster', hp: 4, maxHp: 4, diceToHit: 4, attack: 1, rewards: { coins: 5, loot: 1, treasure: 1, souls: 1 }, isBoss: true, text: 'JEFE — Recompensa: +5 monedas, 1 Loot, 1 Tesoro y 1 Alma.' },
+      { id: 'mon-monstro', name: 'Monstro', type: 'monster', hp: 4, maxHp: 4, diceToHit: 4, attack: 2, rewards: { coins: 6, loot: 0, treasure: 1, souls: 1 }, isBoss: true, text: 'JEFE — Pega duro (2 daño). Recompensa: +6 monedas, 1 Tesoro y 1 Alma.' },
+      { id: 'mon-larry', name: 'Gusano Larry Jr.', type: 'monster', hp: 3, maxHp: 3, diceToHit: 4, attack: 1, rewards: { coins: 3, loot: 2, treasure: 0, souls: 1 }, isBoss: true, text: 'JEFE — Recompensa: +3 monedas, 2 Loot y 1 Alma.' },
+      { id: 'mon-famine', name: 'Hambruna', type: 'monster', hp: 4, maxHp: 4, diceToHit: 5, attack: 1, rewards: { coins: 4, loot: 1, treasure: 1, souls: 1 }, isBoss: true, text: 'JEFE — Recompensa: +4 monedas, 1 Loot, 1 Tesoro y 1 Alma.' },
+      { id: 'mon-pin', name: 'Pin El Gusano', type: 'monster', hp: 3, maxHp: 3, diceToHit: 4, attack: 1, rewards: { coins: 5, loot: 0, treasure: 0, souls: 1 }, isBoss: true, text: 'JEFE — Recompensa: +5 monedas y 1 Alma.' },
+      { id: 'mon-pestilence', name: 'Pestilencia', type: 'monster', hp: 5, maxHp: 5, diceToHit: 4, attack: 2, rewards: { coins: 6, loot: 2, treasure: 1, souls: 1 }, isBoss: true, text: 'JEFE — Recompensa: +6 monedas, 2 Loot, 1 Tesoro y 1 Alma.' },
+    ],
+  },
+};
+
+export const AVAILABLE_GAMES = [ALMAS_MALDITAS_GAME];
