@@ -1,11 +1,13 @@
 import { AVAILABLE_GAMES } from './games/almas-malditas.js';
 import { LocalTransport, P2PHostTransport, P2PClientTransport } from './network.js';
+import { getCardArtSvg } from './card-art.js';
 
 const games = [...AVAILABLE_GAMES];
 let transport = null;
 let currentView = null;
 let myPlayerId = null;
 let handHidden = false;
+let lastAnimatedRollTs = 0;
 
 // DOM refs
 const lobbyView = document.getElementById('lobby-view');
@@ -64,7 +66,6 @@ gameSelect.addEventListener('change', () => {
   gameDescription.textContent = getSelectedGame().description || '';
 });
 
-// Import custom JSON game/expansion
 importJsonInput.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
@@ -103,7 +104,6 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
   btn.addEventListener('click', () => activateTab(btn.dataset.tab));
 });
 
-// Add local player input
 btnAddLocalPlayer.addEventListener('click', () => {
   const count = localPlayersInputs.querySelectorAll('input').length;
   if (count >= 6) {
@@ -118,7 +118,6 @@ btnAddLocalPlayer.addEventListener('click', () => {
   localPlayersInputs.appendChild(input);
 });
 
-// Start Local Game
 btnStartLocal.addEventListener('click', () => {
   const names = [...localPlayersInputs.querySelectorAll('input')].map((i) => i.value);
   transport?.destroy();
@@ -129,7 +128,6 @@ btnStartLocal.addEventListener('click', () => {
   transport.startGame(getSelectedGame(), names);
 });
 
-// Host P2P
 btnCreateRoom.addEventListener('click', () => {
   transport?.destroy();
   btnCreateRoom.disabled = true;
@@ -174,7 +172,6 @@ btnStartP2p.addEventListener('click', () => {
   }
 });
 
-// Join P2P
 btnJoinRoom.addEventListener('click', () => {
   const code = joinCodeInput.value.trim();
   const name = joinNameInput.value.trim() || 'Jugador';
@@ -205,12 +202,21 @@ btnJoinRoom.addEventListener('click', () => {
   transport.connect();
 });
 
-// Topbar controls
+// Topbar & 3D Deck/Dice Controls
 document.getElementById('btn-roll-d6').addEventListener('click', () => {
   transport?.sendAction({ type: 'roll_dice', sides: 6 });
 });
 document.getElementById('btn-roll-d20').addEventListener('click', () => {
   transport?.sendAction({ type: 'roll_dice', sides: 20 });
+});
+document.getElementById('dice-3d-stage').addEventListener('click', () => {
+  transport?.sendAction({ type: 'roll_dice', sides: 6 });
+});
+document.getElementById('deck-stack-loot').addEventListener('click', () => {
+  transport?.sendAction({ type: 'draw_loot', count: 1 });
+});
+document.getElementById('deck-stack-treasure').addEventListener('click', () => {
+  transport?.sendAction({ type: 'buy_top_treasure' });
 });
 document.getElementById('btn-next-phase').addEventListener('click', () => {
   transport?.sendAction({ type: 'next_phase' });
@@ -264,6 +270,74 @@ function makeBtn(label, cls, onClick) {
   return b;
 }
 
+function createTcgCard({ cardData, variant, tagText, statsText, extraClasses = '', buttons = [] }) {
+  const card = document.createElement('div');
+  card.className = `tcg-card ${variant} ${extraClasses}`.trim();
+
+  const head = document.createElement('div');
+  head.className = 'tcg-head';
+  const title = document.createElement('span');
+  title.className = 'tcg-title';
+  title.textContent = cardData.name;
+  const tag = document.createElement('span');
+  tag.className = 'card-tag';
+  tag.textContent = tagText;
+  head.append(title, tag);
+
+  const artBox = document.createElement('div');
+  artBox.className = 'tcg-art-box';
+  artBox.innerHTML = getCardArtSvg(cardData);
+
+  card.append(head, artBox);
+
+  if (statsText) {
+    const stats = document.createElement('div');
+    stats.className = 'tcg-stats';
+    stats.textContent = statsText;
+    card.appendChild(stats);
+  }
+
+  const text = document.createElement('p');
+  text.className = 'tcg-text';
+  text.textContent = cardData.text || '';
+  card.appendChild(text);
+
+  if (buttons.length) {
+    const actions = document.createElement('div');
+    actions.className = 'card-actions';
+    buttons.forEach((b) => actions.appendChild(b));
+    card.appendChild(actions);
+  }
+
+  return card;
+}
+
+const DICE_ROTATIONS = {
+  1: 'rotateX(0deg) rotateY(0deg)',
+  2: 'rotateX(0deg) rotateY(-90deg)',
+  3: 'rotateX(-90deg) rotateY(0deg)',
+  4: 'rotateX(90deg) rotateY(0deg)',
+  5: 'rotateX(0deg) rotateY(90deg)',
+  6: 'rotateX(0deg) rotateY(180deg)',
+};
+
+function update3DDice(lastRoll) {
+  const cube = document.getElementById('dice-3d');
+  const caption = document.getElementById('dice-3d-caption');
+  if (!lastRoll) {
+    caption.textContent = 'Tirá el dado';
+    return;
+  }
+  caption.textContent = `${lastRoll.by}: ${lastRoll.value} (D${lastRoll.sides})`;
+  if (lastRoll.ts !== lastAnimatedRollTs) {
+    lastAnimatedRollTs = lastRoll.ts;
+    const face = ((lastRoll.value - 1) % 6) + 1;
+    const spin = 360;
+    const target = DICE_ROTATIONS[face] || DICE_ROTATIONS[1];
+    cube.style.transform = `rotateX(${spin}deg) rotateY(${spin}deg) ${target}`;
+  }
+}
+
 function renderGameView(view) {
   const activePlayer = view.players[view.turnIndex];
   document.getElementById('topbar-game-name').textContent = view.gameName;
@@ -281,7 +355,7 @@ function renderGameView(view) {
     stepper.appendChild(span);
   });
 
-  // Last Roll
+  // Last Roll badge & 3D Dice
   const rollBadge = document.getElementById('last-roll-badge');
   if (view.lastRoll) {
     rollBadge.classList.remove('hidden');
@@ -289,6 +363,7 @@ function renderGameView(view) {
   } else {
     rollBadge.classList.add('hidden');
   }
+  update3DDice(view.lastRoll);
 
   // Winner
   const winnerBanner = document.getElementById('winner-banner');
@@ -299,7 +374,7 @@ function renderGameView(view) {
     winnerBanner.classList.add('hidden');
   }
 
-  // Local mode player switcher
+  // Local switcher
   const switcher = document.getElementById('local-switcher-bar');
   if (transport?.mode === 'local') {
     switcher.classList.remove('hidden');
@@ -317,87 +392,54 @@ function renderGameView(view) {
   }
 
   // Deck counts
-  document.getElementById('deck-monsters-count').textContent = `Mazo: ${view.deckCounts.monsters}`;
-  document.getElementById('deck-treasures-count').textContent = `Tesoros: ${view.deckCounts.treasures}`;
-  document.getElementById('deck-loot-count').textContent = `Loot: ${view.deckCounts.loot}`;
+  document.getElementById('deck-monsters-count').textContent = view.deckCounts.monsters;
+  document.getElementById('deck-treasures-count').textContent = view.deckCounts.treasures;
+  document.getElementById('deck-loot-count').textContent = view.deckCounts.loot;
 
-  // Active Monsters
+  // Active Monsters (3D Cards)
   const monstersGrid = document.getElementById('monsters-grid');
   monstersGrid.innerHTML = '';
   view.activeMonsters.forEach((mon, idx) => {
-    const card = document.createElement('div');
-    card.className = 'game-card monster';
-
-    const head = document.createElement('div');
-    head.className = 'card-title-row';
-    const title = document.createElement('span');
-    title.className = 'card-title';
-    title.textContent = mon.name;
-    const tag = document.createElement('span');
-    tag.className = 'card-tag';
-    tag.textContent = mon.isBoss ? 'JEFE' : 'Monstruo';
-    head.append(title, tag);
-
-    const stats = document.createElement('div');
-    stats.className = 'card-stats-row';
-    stats.textContent = `❤️ ${mon.hp}/${mon.maxHp}  •  🎲 ${mon.diceToHit}+  •  ⚔️ ${mon.attack}`;
-
-    const text = document.createElement('p');
-    text.className = 'card-text';
-    text.textContent = mon.text || '';
-
-    const actions = document.createElement('div');
-    actions.className = 'card-actions';
-    actions.append(
-      makeBtn('⚔️ Atacar', 'btn-danger btn-xs', () =>
-        transport.sendAction({ type: 'attack_monster', slotIndex: idx })
-      ),
-      makeBtn('-1 HP', 'btn-secondary btn-xs', () =>
-        transport.sendAction({ type: 'adjust_monster_hp', slotIndex: idx, delta: -1 })
-      ),
-      makeBtn('+1 HP', 'btn-secondary btn-xs', () =>
-        transport.sendAction({ type: 'adjust_monster_hp', slotIndex: idx, delta: 1 })
-      ),
-      makeBtn('Cambiar', 'btn-secondary btn-xs', () =>
-        transport.sendAction({ type: 'replace_monster', slotIndex: idx })
-      )
+    monstersGrid.appendChild(
+      createTcgCard({
+        cardData: mon,
+        variant: 'monster',
+        tagText: mon.isBoss ? '👑 JEFE' : 'Monstruo',
+        statsText: `❤️ ${mon.hp}/${mon.maxHp}  •  🎲 ${mon.diceToHit}+  •  ⚔️ ${mon.attack}`,
+        buttons: [
+          makeBtn('⚔️ Atacar', 'btn-danger btn-xs', () =>
+            transport.sendAction({ type: 'attack_monster', slotIndex: idx })
+          ),
+          makeBtn('-1', 'btn-secondary btn-xs', () =>
+            transport.sendAction({ type: 'adjust_monster_hp', slotIndex: idx, delta: -1 })
+          ),
+          makeBtn('+1', 'btn-secondary btn-xs', () =>
+            transport.sendAction({ type: 'adjust_monster_hp', slotIndex: idx, delta: 1 })
+          ),
+          makeBtn('Cambiar', 'btn-secondary btn-xs', () =>
+            transport.sendAction({ type: 'replace_monster', slotIndex: idx })
+          ),
+        ],
+      })
     );
-
-    card.append(head, stats, text, actions);
-    monstersGrid.appendChild(card);
   });
 
-  // Shop
+  // Shop (3D Cards)
   const shopGrid = document.getElementById('shop-grid');
   shopGrid.innerHTML = '';
   view.shop.forEach((item, idx) => {
-    const card = document.createElement('div');
-    card.className = 'game-card treasure';
-
-    const head = document.createElement('div');
-    head.className = 'card-title-row';
-    const title = document.createElement('span');
-    title.className = 'card-title';
-    title.textContent = item.name;
-    const tag = document.createElement('span');
-    tag.className = 'card-tag';
-    tag.textContent = `💰 ${item.cost ?? 10}`;
-    head.append(title, tag);
-
-    const text = document.createElement('p');
-    text.className = 'card-text';
-    text.textContent = item.text || '';
-
-    const actions = document.createElement('div');
-    actions.className = 'card-actions';
-    actions.append(
-      makeBtn(`Comprar (${item.cost ?? 10}💰)`, 'btn-accent btn-xs', () =>
-        transport.sendAction({ type: 'buy_shop', slotIndex: idx })
-      )
+    shopGrid.appendChild(
+      createTcgCard({
+        cardData: item,
+        variant: 'treasure',
+        tagText: `💰 ${item.cost ?? 10}`,
+        buttons: [
+          makeBtn(`Comprar (${item.cost ?? 10}💰)`, 'btn-accent btn-xs', () =>
+            transport.sendAction({ type: 'buy_shop', slotIndex: idx })
+          ),
+        ],
+      })
     );
-
-    card.append(head, text, actions);
-    shopGrid.appendChild(card);
   });
 
   // Players overview
@@ -436,8 +478,10 @@ function renderGameView(view) {
     document.getElementById('my-name').textContent = `${me.name}${me.dead ? ' (☠️ Muerto)' : ''}`;
     document.getElementById('my-char-name').textContent = me.character?.name || '';
     document.getElementById('my-char-text').textContent = me.character?.text || '';
+    document.getElementById('my-char-art').innerHTML = getCardArtSvg(
+      me.character || { type: 'character' }
+    );
 
-    // Stats with hybrid +/- controls
     const statsGrid = document.getElementById('my-stats-grid');
     statsGrid.innerHTML = '';
     const statDefs = [
@@ -470,7 +514,7 @@ function renderGameView(view) {
       statsGrid.appendChild(box);
     });
 
-    // My Items
+    // My Items (3D Cards)
     const itemsList = document.getElementById('my-items-list');
     itemsList.innerHTML = '';
     if (me.items.length === 0) {
@@ -480,32 +524,19 @@ function renderGameView(view) {
       itemsList.appendChild(empty);
     } else {
       me.items.forEach((item, idx) => {
-        const card = document.createElement('div');
-        card.className = `game-card treasure ${item.tapped ? 'tapped' : ''}`;
-
-        const head = document.createElement('div');
-        head.className = 'card-title-row';
-        const title = document.createElement('span');
-        title.className = 'card-title';
-        title.textContent = item.name;
-        const tag = document.createElement('span');
-        tag.className = 'card-tag';
-        tag.textContent = item.tapped ? 'Girado' : item.activatable ? 'Listo' : 'Pasivo';
-        head.append(title, tag);
-
-        const text = document.createElement('p');
-        text.className = 'card-text';
-        text.textContent = item.text || '';
-
-        const actions = document.createElement('div');
-        actions.className = 'card-actions';
-        actions.append(
-          makeBtn(item.tapped ? '🔋 Recargar' : '⚡ Activar / Girar', 'btn-secondary btn-xs', () =>
-            transport.sendAction({ type: 'toggle_item', itemIndex: idx })
-          )
+        itemsList.appendChild(
+          createTcgCard({
+            cardData: item,
+            variant: 'treasure',
+            tagText: item.tapped ? 'Girado' : item.activatable ? 'Activo' : 'Pasivo',
+            extraClasses: item.tapped ? 'tapped' : '',
+            buttons: [
+              makeBtn(item.tapped ? '🔋 Recargar' : '⚡ Girar', 'btn-secondary btn-xs', () =>
+                transport.sendAction({ type: 'toggle_item', itemIndex: idx })
+              ),
+            ],
+          })
         );
-        card.append(head, text, actions);
-        itemsList.appendChild(card);
       });
     }
 
@@ -545,51 +576,39 @@ function renderMyHand(view) {
     return;
   }
 
+  const mid = (me.hand.length - 1) / 2;
   me.hand.forEach((cardData, idx) => {
-    const card = document.createElement('div');
-    card.className = 'game-card loot';
-
-    const head = document.createElement('div');
-    head.className = 'card-title-row';
-    const title = document.createElement('span');
-    title.className = 'card-title';
-    title.textContent = cardData.name;
-    const tag = document.createElement('span');
-    tag.className = 'card-tag';
-    tag.textContent = cardData.subtype || 'Loot';
-    head.append(title, tag);
-
-    const text = document.createElement('p');
-    text.className = 'card-text';
-    text.textContent = cardData.text || '';
-
-    const actions = document.createElement('div');
-    actions.className = 'card-actions';
-
+    const buttons = [];
     if (cardData.quickEffect?.type === 'damage_monster_or_player' && view.activeMonsters.length > 0) {
       view.activeMonsters.forEach((m, mIdx) => {
-        actions.append(
+        buttons.push(
           makeBtn(`💣 A ${m.name}`, 'btn-primary btn-xs', () =>
             transport.sendAction({ type: 'play_loot', cardIndex: idx, targetMonsterIndex: mIdx })
           )
         );
       });
     } else {
-      actions.append(
+      buttons.push(
         makeBtn('✨ Jugar', 'btn-primary btn-xs', () =>
           transport.sendAction({ type: 'play_loot', cardIndex: idx })
         )
       );
     }
-
-    actions.append(
+    buttons.push(
       makeBtn('Descartar', 'btn-secondary btn-xs', () =>
         transport.sendAction({ type: 'discard_loot', cardIndex: idx })
       )
     );
 
-    card.append(head, text, actions);
-    handList.appendChild(card);
+    const cardEl = createTcgCard({
+      cardData,
+      variant: 'loot',
+      tagText: cardData.subtype || 'Loot',
+      buttons,
+    });
+    const angle = (idx - mid) * 2.2;
+    cardEl.style.setProperty('--fan-angle', `${angle}deg`);
+    handList.appendChild(cardEl);
   });
 }
 

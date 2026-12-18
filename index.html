@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tabletop Forge — Juegos de Cartas en Mesa</title>
+    <title>Tabletop Forge — Mesa 3D de Cartas</title>
     <link rel="stylesheet" href="./styles.css" />
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
     <script type="module" src="./src/main.js"></script>
@@ -23,7 +23,6 @@
       </header>
 
       <section class="lobby-grid">
-        <!-- Selector de Juego -->
         <div class="panel game-selector-panel">
           <h2>1. Elegir Juego</h2>
           <div class="field">
@@ -40,7 +39,6 @@
           </div>
         </div>
 
-        <!-- Modos de Juego -->
         <div class="panel mode-panel">
           <h2>2. Modo de Partida</h2>
           <div class="tabs">
@@ -49,7 +47,6 @@
             <button class="tab-btn" data-tab="local">Local (Pass &amp; Play)</button>
           </div>
 
-          <!-- Tab: Host P2P -->
           <div id="tab-p2p-host" class="tab-content active">
             <div class="field">
               <label for="host-name">Tu Nombre</label>
@@ -74,7 +71,6 @@
             </div>
           </div>
 
-          <!-- Tab: Join P2P -->
           <div id="tab-p2p-join" class="tab-content">
             <div class="field">
               <label for="join-name">Tu Nombre</label>
@@ -96,7 +92,6 @@
             </div>
           </div>
 
-          <!-- Tab: Local Pass & Play -->
           <div id="tab-local" class="tab-content">
             <p class="muted">Ideal para jugar en una misma PC/tablet o probar mazos rápido.</p>
             <div id="local-players-inputs" class="local-players-inputs">
@@ -136,56 +131,96 @@
       </header>
 
       <div id="winner-banner" class="winner-banner hidden"></div>
-
-      <!-- Barra de cambio de vista para Modo Local -->
       <div id="local-switcher-bar" class="local-switcher-bar hidden"></div>
 
       <section class="table-layout">
-        <!-- COLUMNA PRINCIPAL: MESA -->
-        <div class="table-main">
-          <!-- Monstruos Activos -->
-          <div class="section-block">
-            <div class="section-header">
-              <h3>👹 Monstruos Activos</h3>
-              <span class="deck-pill" id="deck-monsters-count">Mazo: 0</span>
-            </div>
-            <div id="monsters-grid" class="cards-grid"></div>
-          </div>
+        <!-- MESA 3D CENTRAL -->
+        <div class="table-stage">
+          <!-- Rivales alrededor de la mesa -->
+          <div id="players-overview" class="rivals-bar"></div>
 
-          <!-- Tienda y Mazos -->
-          <div class="section-block">
-            <div class="section-header">
-              <h3>🛒 Tienda de Tesoros</h3>
-              <div class="deck-pills">
-                <span class="deck-pill" id="deck-treasures-count">Tesoros: 0</span>
-                <span class="deck-pill" id="deck-loot-count">Loot: 0</span>
-                <button id="btn-buy-top-treasure" class="btn btn-secondary btn-sm">
-                  Comprar del Mazo (10💰)
-                </button>
+          <!-- Tablero con perspectiva 3D -->
+          <div class="table-perspective-wrap">
+            <div class="table-wood-frame">
+              <div class="table-felt">
+                <!-- Fila superior de la mesa: Mazos 3D + Dado 3D -->
+                <div class="table-decks-row">
+                  <div class="decks-cluster">
+                    <div class="deck-stack deck-loot" id="deck-stack-loot" title="Robar 1 Loot">
+                      <div class="deck-back-pattern">🃏</div>
+                      <span class="deck-label">LOOT</span>
+                      <span class="deck-count" id="deck-loot-count">0</span>
+                    </div>
+                    <div class="deck-stack deck-treasure" id="deck-stack-treasure" title="Comprar Tesoro del Mazo (10💰)">
+                      <div class="deck-back-pattern">👑</div>
+                      <span class="deck-label">TESOROS</span>
+                      <span class="deck-count" id="deck-treasures-count">0</span>
+                    </div>
+                    <div class="deck-stack deck-monster">
+                      <div class="deck-back-pattern">👹</div>
+                      <span class="deck-label">MONSTRUOS</span>
+                      <span class="deck-count" id="deck-monsters-count">0</span>
+                    </div>
+                  </div>
+
+                  <!-- Dado 3D en mesa -->
+                  <div class="dice-3d-stage" id="dice-3d-stage" title="Click para tirar D6">
+                    <div class="dice-3d" id="dice-3d">
+                      <div class="face face-1">1</div>
+                      <div class="face face-2">2</div>
+                      <div class="face face-3">3</div>
+                      <div class="face face-4">4</div>
+                      <div class="face face-5">5</div>
+                      <div class="face face-6">6</div>
+                    </div>
+                    <span class="dice-3d-caption" id="dice-3d-caption">Tirá el dado</span>
+                  </div>
+                </div>
+
+                <!-- Zona de Monstruos Activos -->
+                <div class="board-zone">
+                  <div class="zone-title">⚔️ ZONA DE MONSTRUOS</div>
+                  <div id="monsters-grid" class="cards-row-3d"></div>
+                </div>
+
+                <!-- Zona de Tienda -->
+                <div class="board-zone">
+                  <div class="zone-title-row">
+                    <span class="zone-title">🛒 TIENDA DE TESOROS</span>
+                    <button id="btn-buy-top-treasure" class="btn btn-secondary btn-xs">
+                      Comprar del Mazo (10💰)
+                    </button>
+                  </div>
+                  <div id="shop-grid" class="cards-row-3d"></div>
+                </div>
               </div>
             </div>
-            <div id="shop-grid" class="cards-grid"></div>
           </div>
 
-          <!-- Otros Jugadores -->
-          <div class="section-block">
+          <!-- Tu Mano en Abanico debajo de la mesa -->
+          <div class="my-hand-tray">
             <div class="section-header">
-              <h3>👥 Jugadores en Mesa</h3>
+              <h4>🃏 Tu Mano Privada</h4>
+              <div class="row-actions">
+                <button id="btn-draw-loot" class="btn btn-primary btn-xs">+ Robar Loot</button>
+                <button id="btn-toggle-hand-privacy" class="btn btn-secondary btn-xs">Ocultar</button>
+              </div>
             </div>
-            <div id="players-overview" class="players-overview"></div>
+            <div id="my-hand-list" class="hand-fan"></div>
           </div>
         </div>
 
-        <!-- COLUMNA DERECHA: TU TABLERO Y LOG -->
+        <!-- PANEL LATERAL: TU PERSONAJE, TESOROS Y LOG -->
         <aside class="table-sidebar">
-          <!-- Tu Personaje y Stats -->
           <div class="panel my-board">
             <div class="my-board-header">
-              <div>
-                <h3 id="my-name">Tu Tablero</h3>
-                <span id="my-char-name" class="muted">Personaje</span>
+              <div class="my-hero-row">
+                <div id="my-char-art" class="hero-portrait"></div>
+                <div>
+                  <h3 id="my-name">Tu Tablero</h3>
+                  <span id="my-char-name" class="muted">Personaje</span>
+                </div>
               </div>
-              <button id="btn-draw-loot" class="btn btn-primary btn-sm">+ Robar Loot</button>
             </div>
             <p id="my-char-text" class="char-ability"></p>
 
@@ -193,19 +228,10 @@
 
             <div class="sub-section">
               <h4>🎒 Tus Tesoros / Ítems</h4>
-              <div id="my-items-list" class="items-list"></div>
-            </div>
-
-            <div class="sub-section">
-              <div class="section-header">
-                <h4>🃏 Tu Mano Privada</h4>
-                <button id="btn-toggle-hand-privacy" class="btn btn-secondary btn-xs">Ocultar</button>
-              </div>
-              <div id="my-hand-list" class="hand-list"></div>
+              <div id="my-items-list" class="items-grid-3d"></div>
             </div>
           </div>
 
-          <!-- Log y Chat -->
           <div class="panel log-panel">
             <h3>📜 Registro de Partida</h3>
             <div id="game-log" class="game-log"></div>
